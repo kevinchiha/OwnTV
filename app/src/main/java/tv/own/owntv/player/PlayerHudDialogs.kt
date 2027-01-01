@@ -65,7 +65,8 @@ internal fun TrackDialog(
     onSelect: (TrackOption) -> Unit,
     onOff: (() -> Unit)?,
     onDismiss: () -> Unit,
-    audioDelayMs: Int? = null,                 // non-null on the Audio dialog (VOD) → show the A/V-sync nudge
+    audioDelayMs: Int? = null,
+    audioDelayTunneled: Boolean = false,
     onAdjustAudioDelay: ((Int) -> Unit)? = null,
     // Whether this item already has a remembered A/V-sync offset, and the action that remembers or
     // forgets it. Both accompany [onAdjustAudioDelay].
@@ -76,6 +77,8 @@ internal fun TrackDialog(
     onSearchSubtitles: (() -> Unit)? = null,
     // Non-null on the Subtitles dialog for a movie/episode → "Select local subtitle file".
     onSelectLocalSubtitle: (() -> Unit)? = null,
+    // Non-null on the Subtitles dialog for a movie/episode → "Find in folder".
+    onFindSubtitleInFolder: (() -> Unit)? = null,
     // Non-null on the Subtitles dialog when timing adjustment applies to the active track →
     // an "ADJUST" section with a "Subtitle timing" row: ◀ ▶ nudge it, OK sets it back to zero.
     subDelayMs: Int = 0,
@@ -131,13 +134,16 @@ internal fun TrackDialog(
             )
         }
         // ADD SUBTITLES (subtitles dialog, movie/episode only) — OpenSubtitles search + local file.
-        if (onSearchSubtitles != null || onSelectLocalSubtitle != null) {
+        if (onSearchSubtitles != null || onSelectLocalSubtitle != null || onFindSubtitleInFolder != null) {
             item { tv.own.owntv.ui.stage.StagePopupLabel(stringResource(R.string.player_add_subtitles), Modifier.padding(top = 12.mpx)) }
             if (onSearchSubtitles != null) {
                 item { ActionRow(stringResource(R.string.player_search_subtitles), OwnTVIcon.SEARCH, onSearchSubtitles) }
             }
             if (onSelectLocalSubtitle != null) {
                 item { ActionRow(stringResource(R.string.player_select_local_subtitle), OwnTVIcon.FOLDER, onSelectLocalSubtitle) }
+            }
+            if (onFindSubtitleInFolder != null) {
+                item { ActionRow(stringResource(R.string.player_subtitle_find_in_folder), OwnTVIcon.FOLDER, onFindSubtitleInFolder) }
             }
         }
         // ADJUST (subtitles dialog): timing panel for the active subtitle.
@@ -155,8 +161,15 @@ internal fun TrackDialog(
                 )
             }
         }
-        // A/V-sync nudge (audio dialog, VOD only) — fixes a badly-muxed file where audio leads/lags the video.
-        if (onAdjustAudioDelay != null) {
+        if (audioDelayTunneled && audioDelayMs != null && (audioDelayRemembered || audioDelayMs != 0)) {
+            item {
+                Text(
+                    stringResource(R.string.player_av_sync_tunneled, formatDelay(audioDelayMs)),
+                    style = stageText(16, 500), color = StageColors.Muted,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.mpx),
+                )
+            }
+        } else if (onAdjustAudioDelay != null) {
             item {
                 // 25 ms steps, matching Settings: what this corrects is the display's own picture-processing
                 // delay, which lands in the tens of milliseconds — 50 ms could bracket it but not hit it.

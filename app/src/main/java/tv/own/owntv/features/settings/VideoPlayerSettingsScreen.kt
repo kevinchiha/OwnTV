@@ -174,6 +174,7 @@ internal val VIDEO_QUICK_ROWS: List<VideoQuickRef> = listOf(
     VideoQuickRef("vp_afr_live", SECTION_FRAME_RATE, OwnTVIcon.LIVE_TV, R.string.settings_auto_frame_rate_live, R.string.settings_auto_frame_rate_live_description),
     VideoQuickRef("vp_afr_pause", SECTION_FRAME_RATE, OwnTVIcon.PAUSE, R.string.settings_afr_pause, R.string.settings_afr_pause_description),
     VideoQuickRef("vp_afr_resolution", SECTION_FRAME_RATE, OwnTVIcon.ASPECT, R.string.settings_afr_resolution, R.string.settings_afr_resolution_description),
+    VideoQuickRef("vp_free_timing", SECTION_FRAME_RATE, OwnTVIcon.VIDEO, R.string.settings_free_frame_timing, R.string.settings_free_frame_timing_description),
     // KevBox: the three streaming rows say catch-up, not film (AC-17).
     VideoQuickRef("vp_vod_buffer", SECTION_STREAMING, OwnTVIcon.DOWNLOADS, R.string.kevbox_settings_catchup_buffer, R.string.kevbox_settings_catchup_buffer_description),
     VideoQuickRef("vp_vod_timeout", SECTION_STREAMING, OwnTVIcon.NETWORK, R.string.kevbox_settings_catchup_timeout, R.string.kevbox_settings_catchup_timeout_description),
@@ -364,6 +365,10 @@ internal fun videoQuickBinding(key: String, vm: SettingsViewModel): VideoQuickBi
         "vp_afr_resolution" -> {
             val on by vm.afrMatchResolution.collectAsStateWithLifecycle()
             toggle(onOff(on), on) { vm.setAfrMatchResolution(!on) }
+        }
+        "vp_free_timing" -> {
+            val on by vm.exoFreeFrameTiming.collectAsStateWithLifecycle()
+            toggle(onOff(on), on) { vm.setExoFreeFrameTiming(!on) }
         }
         "vp_rewind_step" -> {
             val secs by vm.liveRewindStepSec.collectAsStateWithLifecycle()
@@ -603,6 +608,7 @@ internal fun VideoPlayerGroupRows(
     val vodNetworkTimeoutSecs by vm.vodNetworkTimeoutSecs.collectAsStateWithLifecycle()
     val vodReconnects by vm.vodReconnects.collectAsStateWithLifecycle()
     val afrMatchResolution by vm.afrMatchResolution.collectAsStateWithLifecycle()
+    val exoFreeFrameTiming by vm.exoFreeFrameTiming.collectAsStateWithLifecycle()
     val externalLive by vm.externalPlayerLive.collectAsStateWithLifecycle()
     val externalMovies by vm.externalPlayerMovies.collectAsStateWithLifecycle()
     val externalSeries by vm.externalPlayerSeries.collectAsStateWithLifecycle()
@@ -972,6 +978,15 @@ internal fun VideoPlayerGroupRows(
             desc = stringResource(R.string.settings_afr_resolution_description),
             value = SettingValue.Switch(afrMatchResolution),
             onClick = { vm.setAfrMatchResolution(!afrMatchResolution) },
+        )
+        // ExoPlayer only, films and channels alike; mpv never lines frames up.
+        KeyedSettingRow(
+            quickKey = "vp_free_timing",
+            icon = OwnTVIcon.VIDEO,
+            title = stringResource(R.string.settings_free_frame_timing),
+            desc = stringResource(R.string.settings_free_frame_timing_description),
+            value = SettingValue.Switch(exoFreeFrameTiming),
+            onClick = { vm.setExoFreeFrameTiming(!exoFreeFrameTiming) },
         )
                     }
                     SECTION_STREAMING -> {

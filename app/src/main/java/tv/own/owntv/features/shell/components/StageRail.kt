@@ -99,7 +99,7 @@ data class NowPlayingRail(val logoUrl: String?, val audioMode: Boolean, val play
 /** The rail order: Search first, Sports then the Guide right after Live TV, More last. */
 private val StageRailOrder = listOf(
     MainSection.SEARCH, MainSection.HOME, MainSection.LIVE_TV, MainSection.SPORTS, MainSection.EPG,
-    MainSection.MOVIES, MainSection.SERIES, MainSection.DOWNLOADS,
+    MainSection.MOVIES, MainSection.SERIES, MainSection.DOWNLOADS, MainSection.FILES,
 )
 
 /** The rail's width with names: Normal 280 · Wide 340 · Extra wide 400; Compact is the 84 capsule. */
@@ -141,6 +141,7 @@ fun StageRail(
     profileLine: String,
     onSwitchProfile: () -> Unit,
     onPickAvatar: () -> Unit,
+    modifier: Modifier = Modifier,
     /** The profile's drawn avatar (-1 = none) and its own picture (blank = none). */
     avatarId: Int = -1,
     avatarPath: String = "",
@@ -151,7 +152,6 @@ fun StageRail(
     onFocused: () -> Unit,
     nowPlaying: NowPlayingRail?,
     onNowPlaying: () -> Unit,
-    modifier: Modifier = Modifier,
     // KevBox: false leaves out the accent glow at the screen edge while HIDDEN (KevBox Live's Live TV, whose
     // expanded guide shows only the guide).
     edgeGlow: Boolean = true,
@@ -330,6 +330,7 @@ private val MainSection.stageIcon: OwnTVIcon
         MainSection.MOVIES -> OwnTVIcon.MOVIES
         MainSection.SERIES -> OwnTVIcon.SERIES
         MainSection.DOWNLOADS -> OwnTVIcon.DOWNLOADS
+        MainSection.FILES -> OwnTVIcon.FOLDER
         MainSection.MORE, MainSection.SETTINGS -> OwnTVIcon.GEAR // KevBox: a cog, it opens Settings (Kevin, 2026-10-14)
     }
 

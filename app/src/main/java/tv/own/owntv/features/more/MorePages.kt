@@ -135,11 +135,11 @@ internal fun StageActionRow(
     leading: @Composable (focused: Boolean) -> Unit,
     title: String,
     line: String?,
+    modifier: Modifier = Modifier,
     actions: List<RowAction> = emptyList(),
     titleSize: Int = 24,
     trailing: (@Composable () -> Unit)? = null,
     extra: @Composable (focused: Boolean) -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     var hasFocus by remember { mutableStateOf(false) }
     Box(
@@ -752,6 +752,7 @@ internal fun AboutPage(vm: MoreCountsViewModel, entry: FocusRequester, onOpenLan
         // KevBox: KevBox's own description of the app (AC-32).
         Text(stringResource(R.string.kevbox_about_description), style = stageText(18, 500).copy(lineHeight = 29.mpxSp), color = stageTone(Color(0xFFD3DCD8), StageColors.Body),
             modifier = Modifier.padding(top = 26.mpx).widthIn(max = 860.mpx))
+        // KevBox: v5.2.3's credits for the music player's lyrics and covers are out with the Files section.
         // KevBox: the GitHub contributions line, the Telegram card (QR, link, scan hint) and the GitHub
         // repository chip are gone. KevBox Live members get help from the admin, not from upstream's
         // community, so the About page points nowhere outside the app (AC-35).

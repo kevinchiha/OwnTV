@@ -105,7 +105,7 @@ internal fun EpgSourceForm(
         val nameLabel = stringResource(R.string.settings_epg_sources_name)
         StageFieldRow(
             OwnTVIcon.PENCIL, nameLabel, name, { name = it },
-            SettingHelp(nameLabel, stringResource(R.string.settings_help_epg_name) + " " + fieldHelp, extra = submitButton),
+            help = SettingHelp(nameLabel, stringResource(R.string.settings_help_epg_name) + " " + fieldHelp, extra = submitButton),
             placeholder = stringResource(R.string.settings_epg_sources_name_hint), backLabel = parent, submitHint = submitHint, modifier = toSubmit,
         )
         val urlLabel = stringResource(R.string.settings_epg_sources_url)
@@ -113,7 +113,7 @@ internal fun EpgSourceForm(
             // KevBox: the field holds only what the member types; a filled URL shows masked as the
             // placeholder, never as editable text (editing it in place used to save "***" into the URL).
             OwnTVIcon.PENCIL, urlLabel, url, { url = it },
-            SettingHelp(urlLabel, fieldHelp, extra = submitButton),
+            help = SettingHelp(urlLabel, fieldHelp, extra = submitButton),
             placeholder = filledUrl?.let { HttpClient.redactUrl(it) } ?: stringResource(R.string.settings_epg_sources_url_hint), keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri,
             backLabel = parent, submitHint = submitHint, modifier = toSubmit,
         )
@@ -134,7 +134,7 @@ internal fun EpgSourceForm(
         val uaLabel = stringResource(R.string.settings_epg_sources_user_agent)
         StageFieldRow(
             OwnTVIcon.PENCIL, uaLabel, ua, { ua = it },
-            SettingHelp(uaLabel, fieldHelp, extra = submitButton),
+            help = SettingHelp(uaLabel, fieldHelp, extra = submitButton),
             placeholder = stringResource(R.string.settings_epg_sources_user_agent_hint), backLabel = parent, submitHint = submitHint, modifier = toSubmit,
         )
       } // KevBox: end of the rows the automatic guide does not show.

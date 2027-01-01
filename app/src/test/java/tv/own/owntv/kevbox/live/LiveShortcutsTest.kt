@@ -19,6 +19,7 @@ class LiveShortcutsTest {
         RemoteShortcutAction.OPEN_DOWNLOADS,
         RemoteShortcutAction.OPEN_GUIDE,
         RemoteShortcutAction.OPEN_PROFILE_SWITCHER,
+        RemoteShortcutAction.RECORD_OR_DOWNLOAD,
     )
 
     @Test
