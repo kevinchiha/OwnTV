@@ -450,7 +450,7 @@ private fun OpenProgramme(
         onWatch = onWatch, onPlayFromStart = onPlayFromStart,
         onPickEpg = {}, onEpgOffset = {}, autoMatch = false,
     )
-    val buttons = pageActions(time).map { kind ->
+    val buttons = tv.own.owntv.kevbox.live.programmePageActions(time).map { kind -> // KevBox: no recording. Was pageActions(time)
         when (kind) {
             PageAction.WATCH -> Triple(stringResource(R.string.content_epg_watch_channel), true, actions.onWatchChannel)
             PageAction.WATCH_FROM_START -> Triple(stringResource(R.string.content_epg_watch_start), actions.onWatchFromStart != null, { actions.onWatchFromStart?.invoke(); Unit })
@@ -463,7 +463,8 @@ private fun OpenProgramme(
             )
         }
     }
-    val checked = pageActions(time).map { (it == PageAction.REMIND && actions.reminderSet) || (it == PageAction.RECORD_SERIES && actions.seriesActive) }
+    // KevBox: programmePageActions here too, so the marks line up with the buttons above.
+    val checked = tv.own.owntv.kevbox.live.programmePageActions(time).map { (it == PageAction.REMIND && actions.reminderSet) || (it == PageAction.RECORD_SERIES && actions.seriesActive) }
     // Read at the moment OK is pressed: after Record the same button stops, and must not record twice.
     val latest = androidx.compose.runtime.rememberUpdatedState(buttons)
     LaunchedEffect(buttons.size) {
