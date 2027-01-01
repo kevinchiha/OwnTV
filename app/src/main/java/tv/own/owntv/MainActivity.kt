@@ -159,7 +159,7 @@ open class MainActivity : ComponentActivity() {
             val sameLine = switchesAtStop.let { it == null || it == reconciler.visibleSourceSwitches.value }
             if (kevbox.gate.value == tv.own.owntv.kevbox.GateState.Open && sameLine) engines.onAppForegrounded()
             // KevBox: told either way. Since v5.2.3 Core's live tuner opens no channel between onAppBackgrounded and
-            // one of these two calls, so saying nothing here would leave Live TV dead once the gate opens.
+            // one of these two calls: say nothing and CH+/CH− do nothing once the gate opens (emulator, 2027-01-01).
             else engines.discardBackgroundRestore()
         }
         else { switchesAtStop = reconciler.visibleSourceSwitches.value; shellViewModel.relockCategories(); engines.onAppBackgrounded() }
@@ -231,7 +231,7 @@ open class MainActivity : ComponentActivity() {
         // Nothing plays now: PlaybackSession.active must say so, or the expiry check waits behind the lock.
         playbackSession.attach(null)
         // KevBox: dropped for good: nothing may bring the stream back on onStart. PlaybackEngines' own call, not one
-        // per engine: it also tells Core's live tuner (v5.2.3) the app is not hidden, or it would open no channel.
+        // per engine: it also tells Core's live tuner (v5.2.3) the app is not hidden, or it would tune nothing.
         engines.onAppBackgrounded()
         engines.discardBackgroundRestore()
         enginePool.releaseAll()

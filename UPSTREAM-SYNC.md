@@ -58,10 +58,11 @@ What the `v5.2.3` merge changed for KevBox Live:
 
 - Core's live tuner now keeps its own "app is hidden" flag. `PlaybackEngines.onAppBackgrounded()` sets it,
   and until `onAppForegrounded()` or `PlaybackEngines.discardBackgroundRestore()` clears it, no channel
-  opens full screen: a tune is only remembered. `MainActivity` skips the foreground call when the gate is
+  is tuned for full screen: the tune is only remembered. The box still previews, so OK looks fine, but
+  CH+/CH− stay on the old channel (seen on the emulator). `MainActivity` skips the foreground call when the gate is
   not Open or the line changed, and drops the stream for good after a line switch, so both places now
   call `engines.discardBackgroundRestore()`. Calling the per-engine `discardBackgroundRestore()` instead
-  leaves Live TV dead. Check both after any change to `onVisibility` or to these three Core calls.
+  leaves it that way. Check both after any change to `onVisibility` or to these three Core calls.
 - Core also brings a full-screen mpv channel back after Home or standby itself, so the shell's visibility
   listener (and KevBox's gate check in it) is gone; the gate check in `onVisibility` covers it.
 - CH+/CH− step through the list a channel was opened from (Favorites, a category), as upstream now does.
@@ -73,7 +74,9 @@ What the `v5.2.3` merge changed for KevBox Live:
   rows Save watch history and Allow downloads, and the Record / Download remote action. Files' "Add
   playlist" opened the add-source form: cut in `SettingsScreen.kt`.
 - Kept in: the Archive page (a channel's past days, from the player and the guide), Favorite as a remote
-  action, hidden channel numbers everywhere, Search leaving focus on the menu until ▶.
+  action, hidden channel numbers everywhere.
+- Kept out: upstream leaves focus on the menu when Search is opened from it. KevBox's Search still takes the
+  cursor to its field (`focusOnOpen` is not read in `SearchScreen.kt`).
 - `ChannelDao`'s name queries take a key from `nameKeyOf` (lower case), not the typed text. They still take
   a `String`, so passing raw text compiles and misses names with capital accented letters.
 - "Starting soon" keeps KevBox's own list: upstream's `startingSoon()` shows tomorrow only once today has

@@ -340,6 +340,7 @@ fun SearchScreen(
         runCatching { fieldFocus.requestFocus() }
     }
     // Back from a "Go to" lands on the row it left from; otherwise the field.
+    // KevBox: always, so [focusOnOpen] is not read: OK on Search in the menu puts the cursor in the field.
     LaunchedEffect(Unit) { focusRow(vm.lastFocusKey) }
     // KevBox: Back from full screen lands on the row OK left from, or after CH+/CH− on the row of the
     // channel now in the box, when it has one (kevbox/live/SearchBox.kt searchReturnKey).
