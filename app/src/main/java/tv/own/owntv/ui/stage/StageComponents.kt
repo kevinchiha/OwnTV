@@ -413,7 +413,8 @@ fun StageTab(label: String, count: String, selected: Boolean, onClick: () -> Uni
         ) {
             val on = if (focused) a.onAccent else null
             Text(label, style = stageText(22, 700), color = on ?: if (selected) StageColors.Text else StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
-            Text(count, style = stageText(16, 600), color = on ?: StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
+            // KevBox: no empty count, whose 10 px gap per tab left no room for the match page's Following button.
+            if (count.isNotEmpty()) Text(count, style = stageText(16, 600), color = on ?: StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
         }
     }
 }

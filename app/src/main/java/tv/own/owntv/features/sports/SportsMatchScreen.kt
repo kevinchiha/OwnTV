@@ -303,7 +303,7 @@ fun SportsMatchScreen(
                 item {
                     Row(
                         Modifier.fillMaxWidth().padding(top = 21.mpx).focusRestorer().focusGroup(),
-                        horizontalArrangement = Arrangement.spacedBy(8.mpx),
+                        horizontalArrangement = Arrangement.spacedBy(2.mpx), // KevBox: 8 upstream; the Channels tab needs the room
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val tabs = MatchTab.entries.filter {
