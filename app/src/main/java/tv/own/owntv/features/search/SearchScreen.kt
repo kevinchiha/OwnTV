@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -170,6 +171,7 @@ fun SearchScreen(
     liveVm: LiveViewModel,
     /** False while the fullscreen or mini player owns the picture. */
     previewEnabled: Boolean,
+    modifier: Modifier = Modifier,
     vm: SearchViewModel = koinViewModel(),
     returnToHomeOnBack: Boolean = false,
     onReturnToHome: () -> Unit = {},
@@ -178,7 +180,13 @@ fun SearchScreen(
     /** KevBox: the way back from full screen; focus goes back to the results, then [onRestored]. */
     restoreFocus: Boolean = false,
     onRestored: () -> Unit = {},
-    modifier: Modifier = Modifier,
+    /**
+     * Take focus on opening: the field, or the row a "Go to" left from. False when picked on the rail,
+     * which keeps focus like every other section; Right then enters through [onEntryHook].
+     */
+    focusOnOpen: Boolean = true,
+    /** Hands the shell Search's way in from the rail: the field. Null on leaving. */
+    onEntryHook: (((() -> Boolean)?) -> Unit)? = null,
 ) {
     val query by vm.query.collectAsStateWithLifecycle()
     // KevBox: with the query they were found for (resultsQuery), to tell when this query's lists are in.
@@ -195,6 +203,7 @@ fun SearchScreen(
     val nowNext by liveVm.nowNext.collectAsStateWithLifecycle()
     // KevBox: Live TV's Preview setting is no longer read here. Search plays a channel only when OK puts it in
     // the box, never on focus, so the setting that turns focus previews on or off has nothing to switch.
+    val showChannelNumbers by liveVm.showChannelNumbers.collectAsStateWithLifecycle()
     val singleSessionBlocked by liveVm.previewBlockedSingleSession.collectAsStateWithLifecycle()
     // KevBox: the TV guide tab's shows (on now, next 24 hours) and the tab the user moved to, if any.
     val (showsQuery, shows) = vm.shows.collectAsStateWithLifecycle().value
@@ -305,6 +314,10 @@ fun SearchScreen(
         showEntriesNow.any { it.key == key } -> showEntriesNow
         else -> entriesNow
     }
+    DisposableEffect(onEntryHook) {
+        onEntryHook?.invoke { runCatching { fieldFocus.requestFocus() }.getOrDefault(false) }
+        onDispose { onEntryHook?.invoke(null) }
+    }
     // Focus [key]'s row once the list has it (it may still be loading); the field when there is none.
     suspend fun focusRow(key: String?) {
         if (key != null) {
@@ -327,6 +340,7 @@ fun SearchScreen(
         runCatching { fieldFocus.requestFocus() }
     }
     // Back from a "Go to" lands on the row it left from; otherwise the field.
+    // KevBox: always, so [focusOnOpen] is not read: OK on Search in the menu puts the cursor in the field.
     LaunchedEffect(Unit) { focusRow(vm.lastFocusKey) }
     // KevBox: Back from full screen lands on the row OK left from, or after CH+/CH− on the row of the
     // channel now in the box, when it has one (kevbox/live/SearchBox.kt searchReturnKey).
@@ -611,7 +625,7 @@ fun SearchScreen(
                             val line = listOfNotNull(
                                 // KevBox: the category as the provider names it ("FR| FRANCE HD"), as in the guide's sidebar.
                                 e.row.categoryName?.takeIf { it.isNotBlank() }?.let { tv.own.owntv.kevbox.live.LiveOnly.categoryName(it).name },
-                                ch.number?.toString(),
+                                ch.number?.takeIf { showChannelNumbers }?.toString(),
                                 nowPlaying[ch.id],
                             ).joinToString(sep)
                             SearchRow(
@@ -672,6 +686,7 @@ fun SearchScreen(
                     previewEngine = liveVm.previewEngine,
                     showVideo = previewEnabled && box != null,
                     singleSessionBlocked = singleSessionBlocked,
+                    showNumber = showChannelNumbers,
                     videoStage = videoStage, // KevBox: the shell's one video window, as the grid's box
                     modifier = panelModifier,
                 )

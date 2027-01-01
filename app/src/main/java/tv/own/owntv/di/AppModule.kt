@@ -42,6 +42,7 @@ import tv.own.owntv.features.settings.SettingsViewModel
 import tv.own.owntv.features.setup.DisplaySizeViewModel
 import tv.own.owntv.features.setup.SetupViewModel
 import tv.own.owntv.features.shell.ShellViewModel
+import tv.own.owntv.features.subtitles.FolderSubtitleViewModel
 import tv.own.owntv.features.subtitles.SubtitleSearchViewModel
 
 /**
@@ -79,7 +80,7 @@ val appModule = module {
     // Takes a Context first; Koin resolves it from androidContext().
     //
     // Spelled out rather than `viewModelOf(::LiveViewModel)`: that reflective helper is generated for
-    // up to 22 constructor parameters and this class now has 24. The failure is a "none of the
+    // up to 22 constructor parameters and this class now has 25. The failure is a "none of the
     // following candidates is applicable" at the call above, which says nothing about arity — hence
     // this note. Every argument is resolved by type, so the order here does not matter.
     viewModel {
@@ -108,13 +109,37 @@ val appModule = module {
             get(),
             get(),
             get(),
+            get(),
         )
     }
-    viewModelOf(::MovieViewModel)
+    // 23 constructor parameters, like SeriesViewModel below.
+    viewModel {
+        MovieViewModel(
+            movieDao = get(), catalogPriority = get(), categoryDao = get(), favoriteDao = get(),
+            historyDao = get(), userDataWriter = get(), progressDao = get(), profileDao = get(),
+            sourceDao = get(), settings = get(), customize = get(), player = get(),
+            downloadManager = get(), launcherIntegrationRepository = get(), contentOrderDao = get(),
+            customCategoryDao = get(), metadata = get(), externalPlayerLauncher = get(),
+            streamUrlResolver = get(), subtitleController = get(), skip = get(),
+            jellyfinProgress = get(), providerDetails = get(),
+        )
+    }
     viewModelOf(::SportsViewModel)
     viewModelOf(::SportsSettingsViewModel)
     viewModelOf(::PlayerButtonsSettingsViewModel)
-    viewModelOf(::SeriesViewModel)
+    // 23 constructor parameters — one past the highest arity Koin's `*Of` DSL generates; named
+    // arguments for the same reason as the binding below.
+    viewModel {
+        SeriesViewModel(
+            seriesDao = get(), catalogPriority = get(), categoryDao = get(), favoriteDao = get(),
+            historyDao = get(), userDataWriter = get(), progressDao = get(), profileDao = get(),
+            sourceDao = get(), seriesRepository = get(), settings = get(), customize = get(),
+            player = get(), downloadManager = get(), launcherIntegrationRepository = get(),
+            contentOrderDao = get(), customCategoryDao = get(), seriesSortOrderDao = get(),
+            metadata = get(), externalPlayerLauncher = get(), streamUrlResolver = get(),
+            subtitleController = get(), skip = get(),
+        )
+    }
     viewModelOf(::SearchViewModel)
     viewModelOf(::ProfilesViewModel)
     // Activity-scoped session state for the profile gate (configuration-only retention, no saved
@@ -158,6 +183,7 @@ val appModule = module {
             enginePool = get(),
             importer = get(),
             sourceEditor = get(),
+            theIntroDb = get(),
         )
     }
     viewModelOf(::LocalSyncViewModel)
@@ -167,12 +193,12 @@ val appModule = module {
     viewModelOf(::OpenSubtitlesViewModel)
     viewModelOf(::DeleteSubtitlesViewModel)
     viewModelOf(::SubtitleSearchViewModel)
+    viewModelOf(::FolderSubtitleViewModel)
     viewModelOf(::DownloadsViewModel)
     viewModelOf(::RecordingsViewModel)
-    // 23 constructor parameters — past the highest arity viewModelOf generates (see LiveViewModel).
+    // 22 constructor parameters — spelled out like LiveViewModel, at the edge of what viewModelOf generates.
     viewModel {
         EpgViewModel(
-            get(),
             get(),
             get(),
             get(),

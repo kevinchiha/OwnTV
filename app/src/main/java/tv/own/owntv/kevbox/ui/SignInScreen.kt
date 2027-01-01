@@ -67,12 +67,12 @@ fun SignInScreen(state: SignInUiState, onSubmit: (email: String, password: Strin
             onBack = null,
         ) {
             StageFieldRow(
-                OwnTVIcon.PERSON, emailLabel, email, { email = it }, SettingHelp(emailLabel, fieldHelp),
+                OwnTVIcon.PERSON, emailLabel, email, { email = it }, help = SettingHelp(emailLabel, fieldHelp),
                 keyboardType = KeyboardType.Email,
                 modifier = Modifier.focusRequester(emailFocus),
             )
             StageFieldRow(
-                OwnTVIcon.PENCIL, passwordLabel, password, { password = it }, SettingHelp(passwordLabel, fieldHelp),
+                OwnTVIcon.PENCIL, passwordLabel, password, { password = it }, help = SettingHelp(passwordLabel, fieldHelp),
                 password = true,
                 // Shown while typing (Kevin, 2026-10-14): a member types it once with a remote and should
                 // see what went in. ▶ still hides it.

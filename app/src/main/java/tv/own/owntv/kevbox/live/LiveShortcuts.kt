@@ -8,11 +8,12 @@ import tv.own.owntv.features.home.ContinueTarget
 /**
  * Remote button shortcuts in a live-TV-only app. Core still knows actions that open Home, Movies,
  * Series, Downloads, the TV Guide and the profile switcher; KevBox Live has none of those screens
- * and keeps one hidden profile. The picker stops offering them, and a button already bound to one
+ * and keeps one hidden profile. It records and downloads nothing either, so v5.2.3's Record / Download
+ * action goes the same way. The picker stops offering them, and a button already bound to one
  * opens Live TV instead. Stored bindings keep their old action name, so nothing on disk is rewritten.
  */
 object LiveShortcuts {
-    /** OPEN_HOME, OPEN_MOVIES, OPEN_SERIES, OPEN_DOWNLOADS, OPEN_GUIDE, OPEN_PROFILE_SWITCHER. */
+    /** OPEN_HOME, OPEN_MOVIES, OPEN_SERIES, OPEN_DOWNLOADS, OPEN_GUIDE, OPEN_PROFILE_SWITCHER, RECORD_OR_DOWNLOAD. */
     val REMOVED: Set<RemoteShortcutAction> = setOf(
         RemoteShortcutAction.OPEN_HOME,
         RemoteShortcutAction.OPEN_MOVIES,
@@ -20,6 +21,7 @@ object LiveShortcuts {
         RemoteShortcutAction.OPEN_DOWNLOADS,
         RemoteShortcutAction.OPEN_GUIDE,
         RemoteShortcutAction.OPEN_PROFILE_SWITCHER,
+        RemoteShortcutAction.RECORD_OR_DOWNLOAD,
     )
 
     /** The actions the picker offers: every entry but REMOVED, in Core's order. */

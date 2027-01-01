@@ -440,7 +440,9 @@ private fun MiniGrid(data: MiniGuideData, modifier: Modifier) {
             val labelW = LABEL_WIDTH.mpx
             // The guide's number column: wide enough for the longest number, so the name gets the rest
             // and wraps to a second line inside GuideChannelLabel the same way.
-            val numberW = maxOf(38f, (data.rows.maxOfOrNull { it.channel.number?.toString()?.length ?: 0 } ?: 0) * 11f).mpx
+            // None with Channel numbers off, as in the guide (upstream v5.2.3).
+            val showNumbers = tv.own.owntv.features.shell.LocalShowChannelNumbers.current
+            val numberW = if (!showNumbers) 0.mpx else maxOf(38f, (data.rows.maxOfOrNull { it.channel.number?.toString()?.length ?: 0 } ?: 0) * 11f).mpx
             GuideRuler(
                 windowStart = data.windowStart, windowEnd = data.windowEnd, now = now, scrollPx = { 0 },
                 modifier = Modifier.padding(start = labelW).fillMaxWidth().height(40.mpx),
@@ -448,7 +450,7 @@ private fun MiniGrid(data: MiniGuideData, modifier: Modifier) {
             Column(Modifier.padding(top = 48.mpx).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GuideGridDefaults.RowGap)) {
                 data.rows.forEachIndexed { i, row ->
                     Row(Modifier.fillMaxWidth().height(GuideGridDefaults.RowHeight), verticalAlignment = Alignment.CenterVertically) {
-                        GuideChannelLabel(row.channel, row.name, dot = null, selected = i == 0, numberWidth = numberW, modifier = Modifier.width(labelW))
+                        GuideChannelLabel(row.channel, row.name, dot = null, selected = i == 0, numberWidth = numberW, showNumber = showNumbers, modifier = Modifier.width(labelW))
                         Box(Modifier.weight(1f).fillMaxHeight()) {
                             ProgrammeStripCanvas(
                                 programmes = row.programmes,

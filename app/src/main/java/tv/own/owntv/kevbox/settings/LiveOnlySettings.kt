@@ -23,6 +23,14 @@ object LiveOnlySettings {
     const val TAB_OPEN_SUBTITLES = "tab_OPEN_SUBTITLES"
     const val ACCENT = "accent"
     const val FOCUS_HIGHLIGHT = "focus_highlight"
+    // Upstream v5.2.3: TheIntroDB (skip times for films) and the Files section's music player.
+    const val TAB_THEINTRODB = "tab_THEINTRODB"
+    const val ONLINE_LYRICS = "online_lyrics"
+    const val ONLINE_COVERS = "online_covers"
+    const val AUDIO_BACK_KEEPS_PLAYING = "audio_back_keeps_playing"
+    // Upstream v5.2.3's "Check certificates on mpv", off by default. On, a provider with a bad certificate
+    // stops playing on mpv, so it stays hidden until Kevin decides.
+    const val VERIFY_MPV_CERTIFICATES = "verify_mpv_certificates"
     // Settings › App › Sports shows again since 2026-10-28 (Kevin), with every upstream row.
 
     // Video player rows KevBox hides (AC-3)
@@ -45,6 +53,8 @@ object LiveOnlySettings {
     const val VP_AFR = "vp_afr"
     const val VP_AFR_LIVE = "vp_afr_live"
     const val VP_PIP = "vp_pip"
+    // Upstream v5.2.3's Free frame timing, off by default; a diagnostic switch in the hidden Frame rate group.
+    const val VP_FREE_TIMING = "vp_free_timing"
 
     // The Quick mute switch (AC-9, AC-13)
     const val QUICK_PREVIEW_SOUND = "quick_preview_sound"
@@ -54,13 +64,14 @@ object LiveOnlySettings {
     const val ANDROID_TV_HOME = "android_tv_home"
     const val ANDROID_TV_HOME_REFRESH = "android_tv_home_refresh"
 
-    /** Exactly the 26 keys above. */
+    /** Exactly the keys above. */
     val HIDDEN_KEYS: Set<String> = setOf(
         LIVE_LAYOUT, LIVE_OPENS_IN, VOD_LAYOUT, TAB_PANEL_WIDTH, TAB_CONTENT_MENUS, BROWSING_LISTS,
         TAB_HOME, TAB_METADATA, TAB_OPEN_SUBTITLES, ACCENT, FOCUS_HIGHLIGHT,
+        TAB_THEINTRODB, ONLINE_LYRICS, ONLINE_COVERS, AUDIO_BACK_KEEPS_PLAYING, VERIFY_MPV_CERTIFICATES,
         VP_LIVE_ENGINE, VP_LIVE_ENGINE_SOURCES, VP_VOD_ENGINE, VP_VOD_ENGINE_SOURCES, VP_RESET_PINS,
         VP_RESUME, VP_AFR_PAUSE, VP_AFR_RESOLUTION, VP_MULTIVIEW, VP_MULTIVIEW_TILES, VP_PREVIEW_AUDIO,
-        VP_PREVIEW_ON_OK, VP_AFR, VP_AFR_LIVE, VP_PIP,
+        VP_PREVIEW_ON_OK, VP_AFR, VP_AFR_LIVE, VP_PIP, VP_FREE_TIMING,
         QUICK_PREVIEW_SOUND, ANDROID_TV_HOME, ANDROID_TV_HOME_REFRESH,
     )
 

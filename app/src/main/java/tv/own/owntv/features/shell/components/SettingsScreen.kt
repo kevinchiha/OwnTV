@@ -107,7 +107,7 @@ internal enum class TileTone { PRIMARY, SECONDARY, TERTIARY }
 
 // KevBox: SOURCES (Playlists, which opened ManageSourcesScreen) gives way to CHOOSE_PLAYLIST; BACKUP and
 // LOCAL_SYNC are gone. Members add, edit, restore and sync no sources: the admin assigns playlists.
-private enum class SettingsTab { ROOT, LANGUAGE, CHOOSE_PLAYLIST, EPG, CUSTOMIZE, HOME, NETWORK, DNS, METADATA, OPEN_SUBTITLES, WEATHER, CH_NAV, PANEL_WIDTH, GUIDE_WIDTH, GLASS_EFFECT, CONTENT_MENUS, FONTS, BROWSING, SUBTITLE_STYLE, SPORTS }
+private enum class SettingsTab { ROOT, LANGUAGE, CHOOSE_PLAYLIST, EPG, CUSTOMIZE, HOME, NETWORK, DNS, METADATA, THEINTRODB, OPEN_SUBTITLES, WEATHER, CH_NAV, PANEL_WIDTH, GUIDE_WIDTH, GLASS_EFFECT, CONTENT_MENUS, FONTS, BROWSING, SUBTITLE_STYLE, SPORTS }
 
 @Composable
 private fun epgShiftLabel(minutes: Int): String {
@@ -152,6 +152,9 @@ fun SettingsScreen(
     onBack: (() -> Unit)? = null,
     openEpgAdd: Boolean = false,
     onEpgAddConsumed: () -> Unit = {},
+    /** Open Sources with its add form up (Files' "Add Jellyfin server"). */
+    openSourceAdd: Boolean = false,
+    onSourceAddConsumed: () -> Unit = {},
     /** More › Settings: open at a root group, or with search open. */
     start: SettingsStart? = null,
     onStartConsumed: () -> Unit = {},
@@ -168,6 +171,7 @@ fun SettingsScreen(
     var kevboxSportsCard by rememberSaveable { mutableStateOf(tv.own.owntv.kevbox.sports.SportsCard.opens(start)) } // KevBox: Back from its page goes to More
     // Deep-link from the Guide's "Add EPG" button: jump straight to EPG Sources in add mode.
     var consumeEpgAdd by remember { mutableStateOf(false) }
+    // KevBox: upstream's consumeSourceAdd is out with ManageSourcesScreen.
     var showZoom by remember { mutableStateOf(false) }
     var showAppIcon by remember { mutableStateOf(false) }
     var showPopupSize by remember { mutableStateOf(false) }
@@ -286,6 +290,11 @@ fun SettingsScreen(
         }
     }
     val settingsVm: SettingsViewModel = koinViewModel()
+    val audioSettings = org.koin.compose.koinInject<tv.own.owntv.core.settings.SettingsRepository>()
+    val audioSettingsScope = rememberCoroutineScope()
+    val onlineLyrics by audioSettings.onlineLyrics.collectAsStateWithLifecycle(true)
+    val onlineCovers by audioSettings.onlineCovers.collectAsStateWithLifecycle(true)
+    val audioBackKeepsPlaying by audioSettings.audioBackKeepsPlaying.collectAsStateWithLifecycle(true)
     val appIcon by settingsVm.appIcon.collectAsStateWithLifecycle()
     val brandAccent by settingsVm.brandAccentTriangle.collectAsStateWithLifecycle()
     val languageVm: LanguageSettingsViewModel = koinViewModel()
@@ -294,6 +303,7 @@ fun SettingsScreen(
     val livePreview by settingsVm.livePreviewEnabled.collectAsStateWithLifecycle()
     val livePreviewPanelActive by settingsVm.livePreviewPanelActive.collectAsStateWithLifecycle()
     val previewAudio by settingsVm.livePreviewAudio.collectAsStateWithLifecycle()
+    val verifyMpv by settingsVm.verifyMpvCertificates.collectAsStateWithLifecycle()
     val hdr by settingsVm.preferSdr.collectAsStateWithLifecycle()
     val autoFrameRateFilms by settingsVm.autoFrameRateFilms.collectAsStateWithLifecycle()
     val autoFrameRateLive by settingsVm.autoFrameRateLive.collectAsStateWithLifecycle()
@@ -405,6 +415,10 @@ fun SettingsScreen(
     LaunchedEffect(openEpgAdd) {
         if (openEpgAdd) { consumeEpgAdd = true; open(SettingsTab.EPG); onEpgAddConsumed() }
     }
+    LaunchedEffect(openSourceAdd) {
+        // KevBox: no way into the add-playlist form (v5.2.3's Files section asked for it); the admin assigns playlists.
+        if (openSourceAdd) onSourceAddConsumed()
+    }
 
     // Sub-screens sit below the status cluster (StageContentTop), 6 dp in from the edges.
     val sub = modifier.padding(start = 6.dp, end = 6.dp, bottom = 6.dp, top = StageContentTop)
@@ -422,6 +436,7 @@ fun SettingsScreen(
         SettingsTab.NETWORK -> { tv.own.owntv.features.settings.NetworkSettingsScreen(onBack = { tab = SettingsTab.ROOT }, modifier = modifier) }
         SettingsTab.DNS -> { tv.own.owntv.features.settings.DnsSettingsScreen(onBack = { tab = SettingsTab.ROOT }, modifier = modifier) }
         SettingsTab.METADATA -> { tv.own.owntv.features.settings.MetadataSettingsScreen(onBack = { tab = SettingsTab.ROOT }, modifier = modifier) }
+        SettingsTab.THEINTRODB -> { tv.own.owntv.features.settings.TheIntroDbSettingsScreen(onBack = { tab = SettingsTab.ROOT }, modifier = modifier) }
         SettingsTab.OPEN_SUBTITLES -> { tv.own.owntv.features.settings.OpenSubtitlesAccountScreen(onBack = { tab = SettingsTab.ROOT }, modifier = modifier) }
         SettingsTab.WEATHER -> { tv.own.owntv.features.settings.WeatherSettingsScreen(onBack = { tab = SettingsTab.ROOT }, modifier = modifier) }
         SettingsTab.CH_NAV -> { tv.own.owntv.features.settings.ChNavSettingsScreen(onBack = { tab = SettingsTab.ROOT }, modifier = modifier) }
@@ -730,13 +745,40 @@ fun SettingsScreen(
         ),
         RootRow(
             tabRowKey(SettingsTab.METADATA), TileTone.PRIMARY, OwnTVIcon.IMAGE,
-            title = stringResource(R.string.settings_metadata), desc = stringResource(R.string.settings_metadata_root_description),
+            title = stringResource(R.string.settings_tmdb), desc = stringResource(R.string.settings_metadata_root_description),
             focus = rowFocus.getValue(SettingsTab.METADATA),
             onClick = { open(SettingsTab.METADATA) },
+            // Two services feed the library's details: TMDB (posters, plots, cast) and TheIntroDB (skip
+            // times). Each has its own screen under one heading.
+            heading = stringResource(R.string.settings_heading_metadata),
+        ),
+        RootRow(
+            tabRowKey(SettingsTab.THEINTRODB), TileTone.PRIMARY, OwnTVIcon.SKIP_NEXT,
+            title = stringResource(R.string.settings_theintrodb), desc = stringResource(R.string.settings_theintrodb_root_description),
+            focus = rowFocus.getValue(SettingsTab.THEINTRODB),
+            onClick = { open(SettingsTab.THEINTRODB) },
+        ),
+        RootRow(
+            "online_lyrics", TileTone.PRIMARY, OwnTVIcon.AUDIO,
+            title = stringResource(R.string.audio_online_lyrics), value = SettingValue.Switch(onlineLyrics),
+            onClick = { audioSettingsScope.launch { audioSettings.setOnlineLyrics(!onlineLyrics) } },
+        ),
+        RootRow(
+            "online_covers", TileTone.PRIMARY, OwnTVIcon.IMAGE,
+            title = stringResource(R.string.audio_online_covers), value = SettingValue.Switch(onlineCovers),
+            onClick = { audioSettingsScope.launch { audioSettings.setOnlineCovers(!onlineCovers) } },
+        ),
+        RootRow(
+            "audio_back_keeps_playing", TileTone.PRIMARY, OwnTVIcon.AUDIO,
+            title = stringResource(R.string.audio_back_keeps_playing),
+            desc = stringResource(R.string.audio_back_keeps_playing_description),
+            value = SettingValue.Switch(audioBackKeepsPlaying),
+            onClick = { audioSettingsScope.launch { audioSettings.setAudioBackKeepsPlaying(!audioBackKeepsPlaying) } },
         ),
         RootRow(
             tabRowKey(SettingsTab.OPEN_SUBTITLES), TileTone.PRIMARY, OwnTVIcon.SUBTITLE,
             title = stringResource(R.string.settings_open_subtitles), desc = stringResource(R.string.settings_open_subtitles_description),
+            heading = stringResource(R.string.player_subtitles),
             focus = rowFocus.getValue(SettingsTab.OPEN_SUBTITLES),
             onClick = { open(SettingsTab.OPEN_SUBTITLES) },
         ),
@@ -800,6 +842,13 @@ fun SettingsScreen(
             desc = stringResource(R.string.settings_dns_description),
             focus = rowFocus.getValue(SettingsTab.DNS),
             onClick = { open(SettingsTab.DNS) },
+        ),
+        RootRow(
+            "verify_mpv_certificates", TileTone.SECONDARY, OwnTVIcon.NETWORK,
+            title = stringResource(R.string.settings_verify_mpv_certificates),
+            chip = stringResource(if (verifyMpv) R.string.common_on else R.string.common_off),
+            chipTone = if (verifyMpv) TileTone.PRIMARY else TileTone.SECONDARY,
+            onClick = { settingsVm.setVerifyMpvCertificates(!verifyMpv) },
         ),
         // About and the error log live in More. A page of facts and a log are
         // not preferences; both are More rows now, opening the very same dialogs.
@@ -955,6 +1004,17 @@ fun SettingsScreen(
         // Settings under a sub-heading name it too ("Sound & subtitles › Languages & subtitles"),
         // built from the same format string the row itself uses, so the separator and its spacing
         // stay translated rather than hard-coded here.
+    fun focusContentSetting(key: String) {
+        searchQuery = ""
+        searchMode = false
+        selectedGroup = groupOfKey.getValue(key)
+        menuReturnKey = null
+        audioSettingsScope.launch {
+            withFrameNanos { }
+            menuReturnKey = key
+        }
+    }
+
     val searchResults: List<SettingsSearchEntry> = if (searchQuery.isBlank()) emptyList() else {
         val entries = listOfNotNull(
             SettingsSearchEntry(stringResource(R.string.settings_app_group), stringResource(R.string.settings_language), stringResource(R.string.settings_search_keywords_language), OwnTVIcon.LANGUAGE, TileTone.PRIMARY,
@@ -1001,6 +1061,11 @@ fun SettingsScreen(
                 key = tabRowKey(SettingsTab.HOME)) { open(SettingsTab.HOME) }, // KevBox: key, hidden (AC-10)
             SettingsSearchEntry(stringResource(R.string.settings_group_content_metadata), stringResource(R.string.settings_metadata), stringResource(R.string.settings_search_keywords_metadata), OwnTVIcon.IMAGE, TileTone.PRIMARY,
                 key = tabRowKey(SettingsTab.METADATA)) { open(SettingsTab.METADATA) }, // KevBox: key, hidden (AC-10)
+            SettingsSearchEntry(stringResource(R.string.settings_group_content_metadata), stringResource(R.string.settings_tmdb), stringResource(R.string.settings_search_keywords_metadata), OwnTVIcon.IMAGE, TileTone.PRIMARY, key = tabRowKey(SettingsTab.METADATA)) { open(SettingsTab.METADATA) }, // KevBox: key, hidden
+            SettingsSearchEntry(stringResource(R.string.settings_group_content_metadata), stringResource(R.string.settings_theintrodb), stringResource(R.string.settings_theintrodb_root_description), OwnTVIcon.SKIP_NEXT, TileTone.PRIMARY, key = tabRowKey(SettingsTab.THEINTRODB)) { open(SettingsTab.THEINTRODB) }, // KevBox: key, hidden
+            SettingsSearchEntry(stringResource(R.string.settings_group_content_metadata), stringResource(R.string.audio_online_lyrics), stringResource(R.string.settings_group_summary_content_metadata), OwnTVIcon.AUDIO, TileTone.PRIMARY, key = tv.own.owntv.kevbox.settings.LiveOnlySettings.ONLINE_LYRICS) { focusContentSetting("online_lyrics") }, // KevBox: key, hidden
+            SettingsSearchEntry(stringResource(R.string.settings_group_content_metadata), stringResource(R.string.audio_online_covers), stringResource(R.string.settings_group_summary_content_metadata), OwnTVIcon.IMAGE, TileTone.PRIMARY, key = tv.own.owntv.kevbox.settings.LiveOnlySettings.ONLINE_COVERS) { focusContentSetting("online_covers") }, // KevBox: key, hidden
+            SettingsSearchEntry(stringResource(R.string.settings_group_content_metadata), stringResource(R.string.audio_back_keeps_playing), stringResource(R.string.audio_back_keeps_playing_description), OwnTVIcon.AUDIO, TileTone.PRIMARY, key = tv.own.owntv.kevbox.settings.LiveOnlySettings.AUDIO_BACK_KEEPS_PLAYING) { focusContentSetting("audio_back_keeps_playing") }, // KevBox: key, hidden
             // No entries for the download folder, Backup, Local sync or Clear history. They
             // are not in Settings any more, and a result for something that is not here is a lie
             // about where it lives. The no-results state deliberately says nothing else either.
@@ -1086,6 +1151,13 @@ fun SettingsScreen(
             SettingsSearchEntry(tv.own.owntv.features.settings.videoRowPath("vp_logging"), stringResource(R.string.settings_detailed_playback_logging), stringResource(R.string.settings_search_keywords_detailed_logging), OwnTVIcon.INFO, TileTone.SECONDARY) { jumpVideo("vp_logging", false) },
             // KevBox: no Proxy entry; the proxy is set in kevbox.dev.
             SettingsSearchEntry(stringResource(R.string.settings_breadcrumb, stringResource(R.string.settings_group_app), stringResource(R.string.settings_group_network)), stringResource(R.string.settings_dns), stringResource(R.string.settings_search_keywords_dns), OwnTVIcon.DNS, TileTone.SECONDARY) { open(SettingsTab.DNS) },
+            SettingsSearchEntry(
+                stringResource(R.string.settings_group_network), stringResource(R.string.settings_verify_mpv_certificates),
+                stringResource(R.string.settings_verify_mpv_certificates), OwnTVIcon.NETWORK, TileTone.SECONDARY,
+                chip = stringResource(if (verifyMpv) R.string.common_on else R.string.common_off),
+                chipTone = if (verifyMpv) TileTone.PRIMARY else TileTone.SECONDARY, showChevron = false,
+                key = tv.own.owntv.kevbox.settings.LiveOnlySettings.VERIFY_MPV_CERTIFICATES, // KevBox: key, hidden
+            ) { settingsVm.setVerifyMpvCertificates(!verifyMpv) },
             // KevBox: Sports is its own card, not part of App.
             SettingsSearchEntry(stringResource(R.string.common_nav_settings), stringResource(R.string.sports_title), stringResource(R.string.sports_leagues), OwnTVIcon.SPORTS, TileTone.PRIMARY) { open(SettingsTab.SPORTS) },
             // Settings inside a sub-screen, by their own names (kept out of line: this function is at the JVM size limit).
@@ -1148,6 +1220,9 @@ fun SettingsScreen(
             // KevBox: no Recording rows in search; KevBox Live records nothing (AC-4). Kept behind a constant, not deleted.
             (if (KEVBOX_RECORDING) rowsOf(stringResource(R.string.settings_breadcrumb, stringResource(R.string.settings_group_watching_recording), stringResource(R.string.recording_settings_group)),
                 tv.own.owntv.features.settings.RECORDING_SEARCH_ROWS, R.string.settings_search_keywords_recording, OwnTVIcon.LIVE_TV) { searchQuery = ""; searchMode = false; selectedGroup = SettingsGroup.WATCHING.ordinal } else emptyList()) +
+            // KevBox: nor the profile's own rows (Save watch history, Allow downloads): one hidden profile, no downloads.
+            (if (KEVBOX_PROFILE_ROWS) rowsOf(stringResource(R.string.settings_breadcrumb, stringResource(R.string.settings_group_watching_recording), stringResource(R.string.settings_profile_group)),
+                tv.own.owntv.features.settings.PROFILE_WATCHING_SEARCH_ROWS, R.string.settings_search_keywords_profiles, OwnTVIcon.HISTORY) { searchQuery = ""; searchMode = false; selectedGroup = SettingsGroup.WATCHING.ordinal } else emptyList()) +
             rowsOf(stringResource(R.string.settings_breadcrumb, tv.own.owntv.features.settings.videoRowPath("vp_sub_style"), stringResource(R.string.settings_subtitle_appearance)),
                 tv.own.owntv.features.settings.SUBTITLE_APPEARANCE_SEARCH_ROWS, R.string.settings_search_keywords_subtitle_appearance, OwnTVIcon.SUBTITLE, jumpTo(subStyleRef)) +
             // KevBox: no proxy rows in search; the proxy is set in kevbox.dev.
@@ -1225,7 +1300,8 @@ fun SettingsScreen(
                         openMiniPlayer = openMiniPlayer,
                         focusRowKey = videoRowKey,
                     )
-                    // KevBox: no Recording rows on the Watching page; KevBox Live records nothing (AC-4).
+                    // KevBox: no Recording rows on the Watching page; KevBox Live records nothing (AC-4);
+                    // nor v5.2.3's ProfileWatchingRows (Save watch history, Allow downloads) for its one hidden profile.
                 }
                 group == SettingsGroup.PROFILE -> tv.own.owntv.features.settings.ProfileSettingsRows()
                 // Only Quick can be empty, and only because the user emptied it.
@@ -2472,6 +2548,9 @@ private fun subScreenSearchEntries(open: (SettingsTab) -> Unit): List<SettingsSe
         SettingsSearchEntry(stringResource(R.string.settings_group_appearance), stringResource(R.string.settings_custom_location), stringResource(R.string.settings_search_keywords_weather), OwnTVIcon.WEATHER, TileTone.SECONDARY) { open(SettingsTab.WEATHER) },
         SettingsSearchEntry(stringResource(R.string.settings_group_content_metadata), stringResource(R.string.settings_metadata_source), stringResource(R.string.settings_search_keywords_metadata), OwnTVIcon.IMAGE, TileTone.SECONDARY, key = tv.own.owntv.kevbox.settings.LiveOnlySettings.TAB_METADATA) { open(SettingsTab.METADATA) }, // KevBox: key, hidden (AC-10)
         SettingsSearchEntry(stringResource(R.string.settings_group_content_metadata), stringResource(R.string.settings_metadata_language), stringResource(R.string.settings_search_keywords_metadata), OwnTVIcon.IMAGE, TileTone.SECONDARY, key = tv.own.owntv.kevbox.settings.LiveOnlySettings.TAB_METADATA) { open(SettingsTab.METADATA) }, // KevBox: key, hidden (AC-10)
+        SettingsSearchEntry(stringResource(R.string.settings_group_content_metadata), stringResource(R.string.settings_skip_group), stringResource(R.string.settings_skip_part_description), OwnTVIcon.SKIP_NEXT, TileTone.SECONDARY, key = tabRowKey(SettingsTab.THEINTRODB)) { open(SettingsTab.THEINTRODB) }, // KevBox: key, hidden
+        SettingsSearchEntry(stringResource(R.string.settings_group_content_metadata), stringResource(R.string.settings_skip_button_show), stringResource(R.string.settings_skip_group), OwnTVIcon.SKIP_NEXT, TileTone.SECONDARY, key = tabRowKey(SettingsTab.THEINTRODB)) { open(SettingsTab.THEINTRODB) }, // KevBox: key, hidden
+        SettingsSearchEntry(stringResource(R.string.settings_group_content_metadata), stringResource(R.string.settings_theintrodb_account), stringResource(R.string.settings_skip_group), OwnTVIcon.PERSON, TileTone.SECONDARY, key = tabRowKey(SettingsTab.THEINTRODB)) { open(SettingsTab.THEINTRODB) }, // KevBox: key, hidden
         SettingsSearchEntry(stringResource(R.string.settings_group_content_metadata), stringResource(R.string.player_subtitles_search_language), stringResource(R.string.settings_search_keywords_subtitle_appearance), OwnTVIcon.SUBTITLE, TileTone.SECONDARY, key = tv.own.owntv.kevbox.settings.LiveOnlySettings.TAB_OPEN_SUBTITLES) { open(SettingsTab.OPEN_SUBTITLES) }, // KevBox: key, hidden (AC-10)
         SettingsSearchEntry(stringResource(R.string.settings_group_content_metadata), stringResource(R.string.player_subtitles_filter_title), stringResource(R.string.settings_search_keywords_subtitle_appearance), OwnTVIcon.SUBTITLE, TileTone.SECONDARY, key = tv.own.owntv.kevbox.settings.LiveOnlySettings.TAB_OPEN_SUBTITLES) { open(SettingsTab.OPEN_SUBTITLES) }, // KevBox: key, hidden (AC-10)
         SettingsSearchEntry(stringResource(R.string.settings_group_content_metadata), stringResource(R.string.player_subtitles_stay_signed_in), stringResource(R.string.settings_search_keywords_subtitle_appearance), OwnTVIcon.SUBTITLE, TileTone.SECONDARY, key = tv.own.owntv.kevbox.settings.LiveOnlySettings.TAB_OPEN_SUBTITLES) { open(SettingsTab.OPEN_SUBTITLES) }, // KevBox: key, hidden (AC-10)
@@ -2743,6 +2822,11 @@ private fun serviceRowExtras(vm: SettingsViewModel): Map<String, RowExtra> {
     LaunchedEffect(tier) { if (tier == tv.own.owntv.core.metadata.MetadataConfig.Tier.DEFAULT_WORKER) vm.refreshMetadataBudget() }
     val osVm: tv.own.owntv.features.settings.OpenSubtitlesViewModel = org.koin.androidx.compose.koinViewModel()
     val os by osVm.state.collectAsStateWithLifecycle()
+    val introKey by vm.theIntroDbApiKey.collectAsStateWithLifecycle()
+    val introStatus by vm.theIntroDbStatus.collectAsStateWithLifecycle()
+    val introQuota by vm.theIntroDbQuota.collectAsStateWithLifecycle()
+    // The allowance is only known once the service has answered; ask once if nothing has this session.
+    LaunchedEffect(Unit) { if (vm.theIntroDbQuota.value == null && vm.theIntroDbStatus.value == null) vm.checkTheIntroDb() }
     val proxy by vm.proxyConfig.collectAsStateWithLifecycle()
     val dns by vm.dnsConfig.collectAsStateWithLifecycle()
     val on = stringResource(R.string.common_on)
@@ -2789,10 +2873,21 @@ private fun serviceRowExtras(vm: SettingsViewModel): Map<String, RowExtra> {
                         tv.own.owntv.core.metadata.MetadataConfig.Tier.OWN_KEY -> R.string.settings_tier_key
                         tv.own.owntv.core.metadata.MetadataConfig.Tier.SELF_HOST -> R.string.settings_tier_self_host
                     }))
-                    // The shared service has a daily allowance; an own key or self-host has none to show.
-                    if (tier == tv.own.owntv.core.metadata.MetadataConfig.Tier.DEFAULT_WORKER && b != null) {
-                        line(stringResource(R.string.settings_allowance_day), pluralStringResource(R.plurals.settings_allowance_value, b.remainingDay, b.remainingDay, b.limitDay))
+                    // The shared service has a daily allowance. An own key or self-host has none from OwnTV,
+                    // and TMDB publishes no usage figure for a personal key, so that is what it says.
+                    if (tier == tv.own.owntv.core.metadata.MetadataConfig.Tier.DEFAULT_WORKER) {
+                        if (b != null) line(stringResource(R.string.settings_allowance_day), pluralStringResource(R.plurals.settings_allowance_value, b.remainingDay, b.remainingDay, b.limitDay))
+                    } else {
+                        line(stringResource(R.string.settings_allowance_day), stringResource(R.string.settings_allowance_unlimited))
                     }
+                }
+            },
+        ),
+        "tab_THEINTRODB" to RowExtra(
+            SettingValue.Opens(if (introKey.isBlank()) stringResource(R.string.settings_shared) else tv.own.owntv.features.settings.maskSecret(introKey)),
+            extra = {
+                Column(Modifier.padding(top = 8.mpx)) {
+                    tv.own.owntv.features.settings.TheIntroDbStatusLines(introStatus, introKey, introQuota)
                 }
             },
         ),
@@ -2819,6 +2914,9 @@ private fun serviceRowExtras(vm: SettingsViewModel): Map<String, RowExtra> {
 
 /** KevBox: Recording rows and search entries stay in the source behind this constant (AC-4). */
 private const val KEVBOX_RECORDING = false
+
+/** KevBox: v5.2.3's profile rows (Save watch history, Allow downloads) stay out of search while this is false. */
+private const val KEVBOX_PROFILE_ROWS = false
 
 /** KevBox: upstream's Player buttons rows (PR #287) stay out of Settings search while this is false. */
 private const val KEVBOX_PLAYER_BUTTONS = false

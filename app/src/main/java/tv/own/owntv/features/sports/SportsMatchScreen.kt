@@ -1,5 +1,6 @@
 package tv.own.owntv.features.sports
 
+import tv.own.owntv.features.shell.LocalShowChannelNumbers
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +59,7 @@ import tv.own.owntv.core.sports.model.Match
 import tv.own.owntv.core.sports.model.MatchEvent
 import tv.own.owntv.core.sports.model.MatchState
 import tv.own.owntv.core.sports.model.MatchSummary
+import tv.own.owntv.core.sports.model.Sport
 import tv.own.owntv.core.sports.model.StandingsTable
 import tv.own.owntv.features.epg.GuideVideo
 import tv.own.owntv.features.live.LiveViewModel
@@ -167,6 +169,7 @@ fun SportsMatchScreen(
     val leaveForLeague: (Match) -> Unit = { lm -> if (tv.own.owntv.kevbox.sports.clearSportsBox(videoStage) && activeNow) liveVm.stopPreview(); onOpenLeague(lm) }
     val leaveForTeam: (TeamRef) -> Unit = { ref -> if (tv.own.owntv.kevbox.sports.clearSportsBox(videoStage) && activeNow) liveVm.stopPreview(); onOpenTeam(ref) }
 
+    val showNumbers = LocalShowChannelNumbers.current
     // KevBox: focus no longer previews. OK puts a channel in the box and plays it there, as Search does.
     // Focus follows the search: the tabs while there is no list, the first channel once there is one.
     LaunchedEffect(m.key, state.search::class, state.list.shown.isNotEmpty()) { // KevBox: m.key: again for another match
@@ -300,7 +303,7 @@ fun SportsMatchScreen(
                 item {
                     Row(
                         Modifier.fillMaxWidth().padding(top = 21.mpx).focusRestorer().focusGroup(),
-                        horizontalArrangement = Arrangement.spacedBy(8.mpx),
+                        horizontalArrangement = Arrangement.spacedBy(2.mpx), // KevBox: 8 upstream; the Channels tab needs the room
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val tabs = MatchTab.entries.filter {
@@ -310,7 +313,7 @@ fun SportsMatchScreen(
                         }
                         tabs.forEach { t ->
                             StageTab(
-                                label = stringResource(t.label), count = "", selected = tab == t, onClick = { tab = t },
+                                label = stringResource(t.label(m.sport)), count = "", selected = tab == t, onClick = { tab = t },
                                 modifier = (if (t == MatchTab.CHANNELS) Modifier.focusRequester(tabFocus) else Modifier) // KevBox: the first tab
                                     .focusProperties { if (downToBlock) down = blockFocus }, // KevBox: ▼ to the block when there are no rows
                             )
@@ -356,7 +359,7 @@ fun SportsMatchScreen(
                     val videoChannel = box ?: video?.channel
                     GuideVideo(
                         channel = videoChannel,
-                        channelLine = videoChannel?.let { listOfNotNull(it.number?.toString(), ProviderTags.parse(it.name).name).joinToString(sep) },
+                        channelLine = videoChannel?.let { listOfNotNull(it.number?.takeIf { showNumbers }?.toString(), ProviderTags.parse(it.name).name).joinToString(sep) },
                         // KevBox: a channel LiveOnSat lists carries ListedChannels.MARK as its guide title, not a programme, so it gets no caption.
                         nowTitle = video?.takeUnless { tv.own.owntv.kevbox.sports.ListedChannels.isListed(it) }?.guideTitle,
                         previewEngine = liveVm.previewEngine,
@@ -429,12 +432,12 @@ private fun channelRowsShown(state: MatchPageState): Boolean =
 private fun blockFocusable(state: MatchPageState): Boolean =
     tv.own.owntv.kevbox.sports.blockFocusable(state.search, state.hasPlaylist, state.list.total)
 
-private val MatchTab.label: Int get() = when (this) {
+private fun MatchTab.label(sport: Sport): Int = when (this) {
     MatchTab.CHANNELS -> R.string.kevbox_sports_tab_channels // KevBox: the Channels tab
     MatchTab.TIMELINE -> R.string.sports_tab_timeline
     MatchTab.STATS -> R.string.sports_tab_stats
     MatchTab.LINEUPS -> R.string.sports_tab_lineups
-    MatchTab.TABLE -> R.string.sports_tab_table
+    MatchTab.TABLE -> if (sport == Sport.SOCCER) R.string.sports_tab_table else R.string.sports_tab_standings
     MatchTab.FORM -> R.string.sports_table_form
     MatchTab.BROADCASTS -> R.string.sports_tab_broadcasts
 }
@@ -787,8 +790,8 @@ private fun TablePreview(table: StandingsTable?, m: Match, onOpenLeague: (Match)
     val group = table?.groups?.firstOrNull { g -> g.rows.any { r -> m.competitors.any { it.team.id == r.team.id } } } ?: table?.groups?.firstOrNull() ?: return
     StageSurface(onClick = { onOpenLeague(m) }, radius = 20.mpx, focusStyle = StageFocus.FX, modifier = Modifier.fillMaxWidth().padding(top = 9.mpx)) { _ ->
         Column(Modifier.fillMaxWidth().padding(18.mpx)) {
-            StandingsHeader()
-            group.rows.forEach { row -> StandingsLine(row, highlight = m.competitors.any { it.team.id == row.team.id }) }
+            StandingsHeader(m.sport)
+            group.rows.forEach { row -> StandingsLine(row, m.sport, highlight = m.competitors.any { it.team.id == row.team.id }) }
         }
     }
 }

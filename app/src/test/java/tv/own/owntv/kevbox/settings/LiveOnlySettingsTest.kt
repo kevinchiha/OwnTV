@@ -20,10 +20,11 @@ class LiveOnlySettingsTest {
             "vp_live_engine", "vp_live_engine_sources", "vp_vod_engine", "vp_vod_engine_sources",
             "vp_reset_pins", "vp_resume", "vp_afr_pause", "vp_afr_resolution", "vp_multiview",
             "vp_multiview_tiles", "vp_preview_audio", "vp_preview_on_ok", "vp_afr", "vp_afr_live", "vp_pip",
+            "tab_THEINTRODB", "online_lyrics", "online_covers", "audio_back_keeps_playing", "verify_mpv_certificates", "vp_free_timing",
             "quick_preview_sound",
             "android_tv_home", "android_tv_home_refresh",
         )
-        assertEquals(29, expected.size)
+        assertEquals(35, expected.size)
         assertEquals(expected, LiveOnlySettings.HIDDEN_KEYS)
         expected.forEach { assertFalse(it, LiveOnlySettings.shows(it)) }
     }

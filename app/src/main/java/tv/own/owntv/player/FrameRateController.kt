@@ -62,6 +62,9 @@ object FrameRateController {
     /** Refresh rates within this many Hz of an exact multiple count as a match (panels report 59.94 etc). */
     private const val TOLERANCE_HZ = 0.35f
     private const val MAX_MULTIPLE = 3
+    /** 25, 29.97 and 30 fps lie between these: the rates shown at a doubled refresh rate ([multipleRank]). */
+    private const val DOUBLED_RATE_MIN_FPS = 24.5f
+    private const val DOUBLED_RATE_MAX_FPS = 30.5f
     /** Grace period before a release actually lands — see [reset]. */
     private const val RESET_DELAY_MS = 1_500L
 
@@ -118,7 +121,7 @@ object FrameRateController {
      * most of that drift; this collapses whatever is left into one switch.
      */
     fun apply(activity: Activity, fps: Float, videoSize: Pair<Int, Int>? = null, matchResolution: Boolean = false) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || fps <= 0f) return
+        if (fps <= 0f) return
         cancelPendingApply()
         runCatching {
             // The pending reset is cancelled only once a mode is actually going to be requested. Cancelling
@@ -228,8 +231,10 @@ object FrameRateController {
      *     stream look like it paused. Media3's own AFR path is pinned to seamless-only for exactly this
      *     reason; this one only *prefers* it, because on most TVs 60→50 is not seamless and refusing it
      *     outright would silently turn AFR off for the content that needs it most.
-     *  2. The lowest refresh-rate multiple (a true 24Hz beats 72Hz).
-     *  3. The closest rate within that multiple.
+     *  2. The preferred refresh-rate multiple ([multipleRank]): the doubled rate for 25 and 30 fps
+     *     (50 Hz, 59.94/60 Hz — the panel's everyday modes, with each frame shown exactly twice), the
+     *     lowest multiple for everything else (a true 24Hz beats 72Hz).
+     *  3. The closest rate within that multiple (59.94 Hz for 29.97 fps, 60 Hz for 30 fps).
      *
      * The resolution is the **base** one — where the display was before this playback moved it — so a
      * 4K output is never switched down to 1080p just to hit a rate. The one exception is [video], passed
@@ -256,9 +261,15 @@ object FrameRateController {
             .filter { it.width == width && it.height == height }
             .filter { !seamlessOnly || allowed(it) }
             .mapNotNull { mode -> multipleOf(mode.hz, fps)?.let { mode to it } }
-            .minByOrNull { (mode, mult) ->
-                (if (allowed(mode)) 0f else 1_000_000f) + mult * 1000f + abs(mode.hz - mult * fps)
-            }
+            // Compared key by key: one summed Float score lost the closeness term next to the large
+            // weights (0.024 Hz vanishes beside 1e6), so 23.976 fps took whichever 24 Hz mode came first.
+            .minWithOrNull(
+                compareBy<Pair<ModeSpec, Int>>(
+                    { (mode, _) -> if (allowed(mode)) 0 else 1 },
+                    { (_, mult) -> multipleRank(mult, fps) },
+                    { (mode, mult) -> abs(mode.hz - mult * fps) },
+                ),
+            )
             ?.first
         val fitted = video?.takeIf { !seamlessOnly && it.first > 0 && it.second > 0 }?.let { (w, h) ->
             modes.filter { it.width in w..baseWidth && it.height in h..baseHeight }
@@ -331,7 +342,6 @@ object FrameRateController {
      * a moment later.
      */
     fun reset(activity: Activity) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
         cancelPendingReset()
         // A deferred switch must not outlive the playback that asked for it — otherwise stopping during
         // the cooldown still blanks the panel a moment later, for a stream that is already gone.
@@ -355,6 +365,17 @@ object FrameRateController {
         }.onFailure { Log.w(TAG, "AFR reset failed: ${it.message}") }
     }
 
+    /**
+     * How [chooseMode] ranks a refresh rate that is [multiple] times [fps], lowest first. 25 and 30 fps
+     * (29.97 included) put their doubled rate first: a 25 Hz or 30 Hz mode is a rarely used one on most
+     * panels, while 50 and 60 Hz are what they run every day. Every other rate keeps the lowest multiple,
+     * so films stay at 24 Hz (23.976) and 50/60 fps at 1x. A missing doubled mode falls back to the next.
+     */
+    internal fun multipleRank(multiple: Int, fps: Float): Int {
+        val preferred = if (fps > DOUBLED_RATE_MIN_FPS && fps < DOUBLED_RATE_MAX_FPS) 2 else 1
+        return if (multiple == preferred) 0 else multiple
+    }
+
     /** 1..MAX_MULTIPLE if [refreshRate] is (about) that many times [fps], else null. */
     private fun multipleOf(refreshRate: Float, fps: Float): Int? =
         (1..MAX_MULTIPLE).firstOrNull { abs(refreshRate - it * fps) <= TOLERANCE_HZ }
@@ -366,7 +387,7 @@ object FrameRateController {
      * with only a 60 Hz mode, 25 fps judder cannot be fixed by AFR and the app must not pretend it can.
      */
     fun betterRefreshRateFor(activity: Activity, fps: Float): Float? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || fps <= 0f) return null
+        if (fps <= 0f) return null
         return runCatching {
             val display: Display = displayOf(activity) ?: return null
             val current = display.mode ?: return null

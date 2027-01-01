@@ -94,6 +94,8 @@ class CoreContractTest {
         // at the live edge, and the full-screen player's retry reloads its stream (AC-40).
         val previewBackgrounded: (LivePreviewEngine) -> Unit = LivePreviewEngine::onAppBackgrounded
         val previewForegrounded: (LivePreviewEngine) -> Unit = LivePreviewEngine::onAppForegrounded
+        // MainActivity: the call that tells Core's live tuner the app is back without bringing a stream back (v5.2.3).
+        val dropRestore: (tv.own.owntv.player.PlaybackEngines) -> Unit = tv.own.owntv.player.PlaybackEngines::discardBackgroundRestore
         val playerRetry: (OwnTVPlayer) -> Unit = OwnTVPlayer::retry
         listOf(previewBackgrounded, previewForegrounded, playerRetry).forEach { assertNotNull(it) }
 
